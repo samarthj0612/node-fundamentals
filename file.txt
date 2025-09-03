@@ -1,0 +1,176 @@
+Divyansh
+
+const express = require("express");
+const fs = require("fs");
+const app = express();
+const router = express.Router();
+const data = require("./data.json");
+const { v4 } = require("uuid");
+const { json } = require("stream/consumers");
+
+/**
+ * 
+ * Method	Endpoint	Description
+GET	/notes	List all notes with filters
+GET	/notes/:id	Get a single note by ID
+POST	/notes	Create a new note
+PUT	/notes/:id	Update a note
+DELETE	/notes/:id	Soft delete a note by setting deleted: true
+📥 Additional Functional Requirements
+Validation
+
+title must be a non-empty string and ≤ 100 characters
+content must be a non-empty string
+Timestamps
+
+Set createdAt automatically on creation
+Pagination and Search (GET /notes)
+
+Optional query params: ?page=1&limit=5
+Optional search: ?search=meeting (search in title or content)
+Soft Delete
+
+Deleted notes should not appear in listing unless ?includeDeleted=true is passed
+
+id: Unique identifier (use uuid)
+title: String (max 100 chars)
+content: String
+createdAt: ISO timestamp
+deleted: Boolean (for soft delete)
+ */
+
+app.use(express.json());
+
+const isValid = (body) => {
+  const { title = "", content = "" } = body;
+  const updatedContent = content.trim("");
+  const updatedTitle = title.trim("");
+
+  if (!updatedContent || typeof updatedContent !== "string") {
+    throw new Error("Contetnt is a Req Field And must be a type of string");
+  }
+
+  if (
+    typeof updatedTitle !== "string" ||
+    updatedTitle.length > 100 ||
+    !updatedTitle.length
+  ) {
+    throw new Error(
+      "Title is a Req Field And must be a type of string and > 0 <= 100"
+    );
+  }
+};
+
+const createData = (body) => {
+  const { title, content } = body;
+
+  return {
+    id: v4(),
+    title,
+    content,
+    createdAt: new Date().toISOString(),
+    deleted: false,
+  };
+};
+
+// wrap everything in try catch
+
+const updateData = (data, updateValues, isDelete) => {
+  if (isDelete) {
+    return { ...data, delete: true };
+  }
+  const { title, content } = updateValues;
+
+  return { ...data, title, content };
+};
+
+app.get("/notes", (req, res) => {
+  const fileData = fs.readFileSync("./data.json", "utf8");
+  const parsedDate = JSON.parse(fileData);
+  res.send({
+    status: 200,
+    data: parsedDate,
+  });
+});
+
+app.get("/notes/:id", (req, res) => {
+  const { id } = req.params;
+  const fileData = fs.readFileSync("./data.json", "utf8");
+  const parsedData = JSON.parse(fileData);
+  const resData = parsedData.filter(({ _id }) => _id === id);
+  res.send({
+    status: 200,
+    data: [resData],
+  });
+});
+
+app.post("/notes", (req, res) => {
+  const { body } = req;
+  console.log(body);
+  isValid(body);
+
+  console.log("after validatein");
+
+  const newData = createData(body);
+  const fileData = fs.readFileSync("./data.json", "utf8");
+  const parsedData = JSON.parse(fileData);
+  parsedData.push(newData);
+  const stringiFyData = JSON.stringify(parsedData);
+  fs.writeFileSync("./data.json", stringiFyData);
+
+  //todo fs to append file in json and return the new data
+
+  res.send({
+    status: 200,
+    data: [newData],
+  });
+});
+
+app.put("/notes/:id", (req, res) => {
+  const { id: paramId } = req.params;
+  const { body } = req;
+  isValid(body);
+
+  // wrap it in a function same thing
+
+  const fileData = fs.readFileSync("./data.json", "utf8");
+  const parsedData = JSON.parse(fileData);
+  let filterOut = {};
+  // some small issue in this
+  const filterData = parsedData.filter((date) => {
+    const { id } = data;
+    if (id === paramId) {
+      filterOut = data;
+    }
+    return id !== paramId;
+  });
+  const updatedData = updateData(filterOut, body);
+  filterData.push(updatedData);
+  const stringiFyData = JSON.stringify(parsedData);
+  fs.writeFileSync("./data.json", stringiFyData);
+
+  res.send({
+    status: 200,
+    data: [updatedData],
+  });
+});
+
+app.delete("/notes/:id", (req, res) => {
+  const { id: paramId } = req.params;
+
+  const fileData = fs.readFileSync("./data.json", "utf8");
+  const parsedData = JSON.parse(fileData);
+  const filterData = parsedData.filter(({ id }) => id === paramId);
+  const updatedData = updateData(filterData, null, true); // for delete
+  parsedData.push(updatedData);
+  const stringiFyData = JSON.stringify(parsedData);
+  fs.writeFileSync("./data.json", stringiFyData);
+
+  res.send({
+    status: 204, // no content
+  });
+});
+
+app.listen(8000, (req, res) => {
+  console.log("Server started");
+});

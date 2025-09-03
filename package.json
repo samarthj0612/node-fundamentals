@@ -1,0 +1,26 @@
+{
+  "name": "node-blocks",
+  "version": "1.0.0",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/samarthj0612/node-fundamentals.git"
+  },
+  "keywords": [
+    "SJ0612"
+  ],
+  "author": "Samarth Jain",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/samarthj0612/node-fundamentals/issues"
+  },
+  "homepage": "https://github.com/samarthj0612/node-fundamentals#readme",
+  "description": "",
+  "dependencies": {
+    "stream": "^0.0.3"
+  }
+}
